@@ -1,8 +1,6 @@
 # Fibre Analysis
 
-Analysis scripts for the Part II fibre interferometer practical. Every command
-reads PicoScope CSV exports (time in s/ms/µs, volts in V/mV; "∞" over-range
-samples are flagged) or plain `t,v` CSVs.
+Analysis and data capture scripts for the Cambridge Physics Part II fibre interferometery practical.
 
 ## Installation
 
@@ -109,7 +107,11 @@ data file's name: `amp1_*` → `section4/`, `amp2_*` → `section5/`, `vib*` →
 
 ## Using in the lab
 
-**Contrast vs delay (SLD and FP):** set PicoScope to save CSVs into a folder, then
+Every analysis command
+reads PicoScope CSV exports (time in s/ms/µs, volts in V/mV; "∞" over-range
+samples are flagged) or plain `t,v` CSVs.
+
+**Contrast vs delay:** set PicoScope to save CSVs into a folder, then
 
 ```bash
 uv run fibre-scan --watch ~/pico --out sld_scan.csv --unit div --dark 0.002

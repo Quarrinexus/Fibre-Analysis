@@ -10,7 +10,7 @@ You need [uv](https://docs.astral.sh/uv/). It also installs the right Python (3.
 for you, so nothing else is needed for analysis. Driving the scope directly needs
 Pico's drivers as well (step 4).
 
-**1. Install uv** (no admin rights needed):
+**1. Install uv**:
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -34,9 +34,6 @@ cd Fibre-Analysis
 ```bash
 uv sync
 ```
-
-The PicoScope wrapper package (`picosdk`, used by `--pico` and `fibre-capture`) is a
-normal dependency, so `uv sync` installs it.
 
 **4. Install Pico's drivers** (only for `--pico` / `fibre-capture`). The Python
 package is only a wrapper; the drivers come from Pico Technology. The 2205A in this
@@ -84,7 +81,7 @@ PicoSDK for that OS (on Apple-silicon Macs, check Pico supports your model).
 
 ## Commands
 
-| Command | Handout section | What it does |
+| Command | Section | What it does |
 |---|---|---|
 | `fibre-contrast trace.csv …` | 3–5 | Fringe contrast of one or more traces (`--dark` to subtract the detector offset) |
 | `fibre-scan --pico --out scan.csv [--repeats N]` | 3–5 | Live logger driving the scope: type the delay (or gain) reading, it captures (N times with `--repeats`), logs and plots the contrast; `u` undoes a whole point |
@@ -125,13 +122,7 @@ and `q` to quit; re-running with the same `--out` carries on. Then
 uv run fibre-envelope sld_scan.csv --source sld
 ```
 
-- **SLD:** the envelope is only ~45 µm wide, about 4–5 screw divisions, so step in
-  **quarter** divisions near zero path difference. Scan ±5 divisions to include the
-  side lobes: they set the spectrum's shape in the fit.
-- **FP:** scan several mm in coarser steps to catch two or more revivals.
-- **Equal steps:** the FFT spectrum needs equal steps, otherwise it gets interpolated.
-
-**Contrast vs gain (sections 4–5):** use the same logger with
+**Contrast vs gain:** use the same logger with
 `--quantity "pump current" --unit mA`.
 
 **Vibrometer:** record the detector on channel A and the function generator on
@@ -146,7 +137,7 @@ The short-time FFT window is chosen automatically from the fringe rate, and the
 result prints which one was used. Override it with `--window`: longer resolves
 slower motion but blurs the velocity changes in time.
 
-## Direct PicoScope capture (optional)
+## Direct PicoScope capture
 
 The scripts can drive the scope themselves, so you don't need to save from the
 PicoScope app. This needs Pico's drivers (see
@@ -176,48 +167,3 @@ uv run fibre-capture vib.csv --channels A B --dt 50e-6 --samples 100000   # vibr
   Pico's documented function signatures. Try one `fibre-capture` first and compare it
   with what the PicoScope app shows. The folder-watching mode (`--watch`) still works
   as a fallback.
-
-## What the Setup A data sheets say
-
-The data sheet values (`Setup_A_manuals_v2.pdf`) are in `setup_a.py`.
-`fibre-envelope` uses them as wavelength defaults and prints them next to your
-results. The spectra were traced off the scanned plots by
-`tools/digitise_datasheets.py` (about one pixel accurate); the traced curves are in
-`src/fibre_analysis/datasheets/` and are what `fibre-spectrum` overlays.
-
-| | Data sheet | What to expect |
-|---|---|---|
-| SLD | Δλ = 67.7 nm (−3 dB), centre 1559 nm, flat-topped | contrast peak ≈ 33 µm FWHM; C > 0.05 only within ±35 µm |
-| FP laser | 1547.7 nm, modes 1.158 nm apart, ~5.2 nm envelope, 1.83 mW | revivals every ≈ 2.07 mm (nL ≈ 1.03 mm) |
-| Amplifiers | BOA1004P **semiconductor** boosters, 88.6 nm gain band, 15.2 dBm saturation | not erbium-fibre amplifiers as the handout describes |
-
-- **Signals are small.** A rough loss budget gives ~5 mV per arm for the FP laser and
-  ~50 mV for the SLD.
-  - **Dark level:** always measure it and pass `--dark`. On fake data, forgetting a
-    1.5 mV offset costs >10% of the contrast.
-  - **Noise floor:** at these levels noise holds the contrast at about 0.02–0.03
-    where it should be zero.
-- **FP drift:** the FP spectrum shifts with current, temperature and back-reflections
-  (data sheet note). Keep the current fixed during a scan.
-
-## Assumptions worth checking
-
-- Contrast is Eq. 19 applied to each whole modulator period and averaged; the error
-  bar is the spread between periods (and between repeats at the same position).
-  Periods are timed from the drive on channel B, which `fibre-scan --pico` records
-  by default, or else from the detector signal.
-- One screw division = 10 µm of path difference (single pass through the air gap).
-  If not, pass `--um-per-unit` to `fibre-envelope`.
-- **SLD bandwidth depends on the spectrum's shape.** The envelope width maps to Δλ
-  as 0.88 λ²/Δλ for a Gaussian but ≈ 1.2 λ²/Δλ for the flat-topped SLD. So
-  `fibre-envelope` fits a super-Gaussian spectrum with free width *and* shape
-  (order 2 = Gaussian). On fake data shaped like the data sheet it recovers Δλ to
-  ~4%, where a Gaussian-only fit reads ~25% low.
-- **Modulator sweep:** contrast is measured over the modulator's ~5 µm sweep, which
-  widens the envelope a little. `--sweep-um` (the swing from `fibre-calibrate`) models
-  this. It moves Δλ by a few %, about the same as the fit's own systematic error, so
-  quote roughly ±5%.
-- The contrast only gives |FT of spectrum| (no phase). So the FFT spectrum is only
-  right for roughly symmetric spectra.
-- The vibrometer direction (sign of v) is taken from d(drive)/dt. This is valid well
-  below the speaker resonance.

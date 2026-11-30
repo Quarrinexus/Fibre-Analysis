@@ -7,7 +7,7 @@ Run from fibre_analysis/:
 Writes ../figures/fig02, fig03, fig04, fig06, fig07 and fig08 (main run). Fig05 was already made in this style,
 fig01/fig01b are apparatus diagrams from tools/apparatus_figures.py, and the section 4 figure fig09 is in
 tools/section4_figures.py, which reuses the plotting helpers here.
-The style itself lives in tools/section6_figures.py (paper_style), so
+The style itself lives in tools/paper_style.py, so
 all report figures share it. Prints the fitted numbers so they can be checked against REPORT.md.
 """
 
@@ -30,7 +30,7 @@ from fibre_analysis.scan import load_scan
 from fibre_analysis.spectrum import datasheet_spectrum, reconstruct
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from section6_figures import minor, paper_style
+from paper_style import minor, paper_style
 
 HERE = Path(__file__).resolve().parents[1]
 DATA = HERE / "data"

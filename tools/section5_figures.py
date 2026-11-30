@@ -25,7 +25,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from section6_figures import minor, paper_style
+from paper_style import minor, paper_style
 
 from fibre_analysis.io import utf8_output
 

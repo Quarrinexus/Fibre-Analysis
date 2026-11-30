@@ -14,8 +14,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from paper_style import paper_style
 from section3_figures import _sld_fig
-from section6_figures import paper_style
 
 
 def main() -> None:

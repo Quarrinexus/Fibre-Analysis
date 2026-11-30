@@ -22,6 +22,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import AutoMinorLocator, NullFormatter
+from paper_style import minor, paper_style
 from scipy.signal import ShortTimeFFT, butter, hilbert, sosfiltfilt
 from scipy.signal.windows import gaussian
 
@@ -63,40 +64,6 @@ EXCLUDED = {
     "vib_1Hz_2p0Vpp_main_6, _7": "second harmonic of the fringes dominant",
     "vib_2Hz_8p0Vpp_24k_main, _49k_main": "< 1 drive period; used only for the fringe-rate test",
 }
-
-
-def paper_style() -> None:
-    plt.rcParams.update(
-        {
-            "figure.figsize": (7, 4.5),
-            "figure.dpi": 100,
-            "savefig.dpi": 200,
-            "font.size": 12,
-            "axes.labelsize": 13,
-            "legend.fontsize": 12,
-            "xtick.direction": "in",
-            "ytick.direction": "in",
-            "xtick.top": True,
-            "ytick.right": True,
-            "xtick.minor.visible": True,
-            "ytick.minor.visible": True,
-            "xtick.major.size": 5,
-            "ytick.major.size": 5,
-            "xtick.minor.size": 3,
-            "ytick.minor.size": 3,
-            "axes.grid": False,
-            "legend.frameon": True,
-            "legend.framealpha": 1.0,
-            "legend.edgecolor": "0.8",
-            "errorbar.capsize": 3,
-            "lines.markersize": 6,
-        }
-    )
-
-
-def minor(ax) -> None:
-    ax.xaxis.set_minor_locator(AutoMinorLocator())
-    ax.yaxis.set_minor_locator(AutoMinorLocator())
 
 
 def drive_phase(b: np.ndarray, fs: float, fd: float) -> tuple[float, float]:
@@ -150,7 +117,8 @@ def group_stats(rows, key):
     return out
 
 
-def fig_example() -> None:
+def fig_example(out_dir: Path = FIGS, drive_label: str = "Drive (V)", trim_x: bool = False) -> None:
+    """Example capture. The paper version (results_figures.py) passes out_dir, drive_label and trim_x."""
     stem = "vib_2Hz_2p0Vpp_rep_main_5"
     tr, r = analyse_file(stem, 2.0)
     t0 = 0.0
@@ -171,16 +139,24 @@ def fig_example() -> None:
     axs[2].set_xlabel("Time (s)")
     ax2 = axs[2].twinx()
     ax2.plot(tr.t - tr.t[0], tr.channel("B"), color="C3", lw=0.8, alpha=0.6, label="drive (channel B)")
-    ax2.set_ylabel("Drive (V)", color="C3")
+    ax2.set_ylabel(drive_label, color="C3")
     ax2.tick_params(direction="in", which="both")
     for ax in axs:
         minor(ax)
+    if trim_x:
+        axs[2].set_xlim(0, float(r.t[-1]))
     fig.tight_layout()
-    fig.savefig(FIGS / "fig15_vibrometer_example.png")
+    fig.savefig(out_dir / "fig15_vibrometer_example.png")
     plt.close(fig)
 
 
-def fig_drive(rows) -> dict:
+def fig_drive(
+    rows,
+    out_dir: Path = FIGS,
+    shade_from: float = 4.5,
+    shade_text: str = "signal fading\n(§6.4)",
+    fit_label: str = "STFT fit (C4, C4b)",
+) -> dict:
     sel = [r for r in rows if r["f_Hz"] == 2.0 and r["group"] in ("C4", "C4b")]
     g = group_stats(sel, lambda r: r["drive_Vpp"])
     v = np.array(sorted(g))
@@ -191,12 +167,12 @@ def fig_drive(rows) -> dict:
     lin = v <= 1.0
     slope = float(np.sum(x[lin] * v[lin]) / np.sum(v[lin] ** 2))  # through the origin, low drives
     fig, ax = plt.subplots()
-    ax.errorbar(v, x, yerr=xe, fmt="o-", label="STFT fit (C4, C4b)")
+    ax.errorbar(v, x, yerr=xe, fmt="o-", label=fit_label)
     ax.plot(v, xc, "s", mfc="none", color="C1", label="fringe count")
     vv = np.linspace(0, 8.4, 50)
     ax.plot(vv, slope * vv, ":", color="k", label=f"linear from ≤ 1 V: {slope:.1f} µm/V")
-    ax.axvspan(4.5, 8.4, color="0.92", zorder=0)
-    ax.text(6.4, 15, "signal fading\n(§6.4)", ha="center", fontsize=10)
+    ax.axvspan(shade_from, 8.4, color="0.92", zorder=0)
+    ax.text((shade_from + 8.4) / 2, 15, shade_text, ha="center", fontsize=10)
     ax.set_xlim(0, 8.4)
     ax.set_ylim(0, 290)
     ax.set_xlabel("Drive amplitude, generator display (V p-p)")
@@ -204,7 +180,7 @@ def fig_drive(rows) -> dict:
     ax.legend(loc="upper left")
     minor(ax)
     fig.tight_layout()
-    fig.savefig(FIGS / "fig16_amplitude_vs_drive.png")
+    fig.savefig(out_dir / "fig16_amplitude_vs_drive.png")
     plt.close(fig)
     return {"V": v, "X": x, "Xsd": xe, "Xcount": xc, "B": b, "slope_low": slope}
 
@@ -362,8 +338,11 @@ def fringe_profile(stem: str, fd: float, nbins: int = 8):
     return mid, prof, r
 
 
-def fig_fading() -> dict:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.2), sharey=True)
+def fig_fading(out_dir: Path = FIGS, stacked: bool = False) -> dict:
+    if stacked:  # one column of the paper
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 6.5), sharex=True)
+    else:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.2), sharey=True)
     out = {}
     for k, (v, stem) in enumerate(
         [
@@ -402,16 +381,21 @@ def fig_fading() -> dict:
         )
     ax1.set_xlabel("Mirror position x / X")
     ax2.set_xlabel("Mirror position x / X")
-    ax1.set_ylabel("Fringe amplitude (relative)")
+    ylabel = "Relative fringe height" if stacked else "Fringe amplitude (relative)"
+    ax1.set_ylabel(ylabel)
     ax1.set_ylim(0, 1.1)
-    ax1.legend(loc="lower right", fontsize=9)
-    ax2.legend(loc="lower right", fontsize=10)
+    if stacked:
+        ax1.set_xlabel("")
+        ax2.set_ylabel(ylabel)
+        ax2.set_ylim(0, 1.1)
+    ax1.legend(loc="lower right", fontsize=11 if stacked else 9)
+    ax2.legend(loc="lower right", fontsize=11 if stacked else 10)
     for ax, lab in ((ax1, "(a) 2 Hz"), (ax2, "(b) 8 V p-p")):
         ax.text(0.03, 0.95, lab, transform=ax.transAxes, va="top", ha="left")
         ax.set_xlim(-1, 1)
         minor(ax)
     fig.tight_layout()
-    fig.savefig(FIGS / "fig17_fringe_fading.png")
+    fig.savefig(out_dir / "fig17_fringe_fading.png")
     plt.close(fig)
     return out
 

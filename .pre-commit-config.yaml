@@ -1,5 +1,9 @@
-# Local hooks that call the globally installed ruff and ty (no copies are installed
-# into the project). Settings come from [tool.ruff] in pyproject.toml.
+# Local hooks that call ruff and ty from PATH; if either is missing the hook fails and
+# the commit is refused. Their versions are recorded in the `lint` dependency group in
+# pyproject.toml, which plain `uv sync` does not install. Either install those versions
+# globally, or run `uv sync --group lint` and commit with .venv/bin on PATH: activate
+# the venv first, or commit with `uv run git commit`. The git hook itself does not add
+# .venv/bin to PATH. Settings come from [tool.ruff] in pyproject.toml.
 repos:
   - repo: local
     hooks:
